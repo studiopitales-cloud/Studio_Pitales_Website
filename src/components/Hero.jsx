@@ -94,7 +94,7 @@ export default function Hero() {
         srcSet="/DSC08455-480.jpg 480w, /DSC08455-1280.jpg 1280w, /DSC08455-1920.jpg 1920w"
         sizes="100vw"
         alt="סטודיו PITALES"
-        fetchpriority="high"
+        fetchPriority="high"
         className="absolute inset-0 w-full h-full object-cover"
       />
 
