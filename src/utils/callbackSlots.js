@@ -3,7 +3,7 @@
 export const DEFAULT_STAGE = 42454
 
 export const CALLBACK_SLOTS = [
-  { value: 'morning', label: 'בוקר', stage: null },
-  { value: 'noon', label: 'צהריים', stage: null },
-  { value: 'afternoon', label: 'אחה"צ', stage: null },
+  { value: 'morning', label: 'בוקר', stage: 42451 },
+  { value: 'noon', label: 'צהריים', stage: 42454 },
+  { value: 'afternoon', label: 'אחה"צ', stage: 42706 },
 ]
