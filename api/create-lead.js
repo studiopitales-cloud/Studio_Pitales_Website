@@ -1,4 +1,5 @@
 import https from 'https'
+import { CALLBACK_SLOTS, DEFAULT_STAGE } from '../src/utils/callbackSlots.js'
 
 const ZAPIER_WEBHOOK = process.env.ZAPIER_WEBHOOK_URL
 
@@ -23,7 +24,7 @@ function checkRate(ip) {
   return { blocked: false }
 }
 
-async function sendToZapier(fullName, phone) {
+async function sendToZapier(fullName, phone, slot) {
   if (!ZAPIER_WEBHOOK) {
     console.warn('[Zapier] ZAPIER_WEBHOOK_URL not configured')
     return
@@ -32,6 +33,8 @@ async function sendToZapier(fullName, phone) {
   const zapierPayload = {
     full_name: fullName,
     phone: phone,
+    callback_slot: slot.value,
+    callback_time: slot.label,
   }
 
   console.log('[Zapier] Debug info:', {
@@ -62,7 +65,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
 
   // ── Honeypot ──────────────────────────────────────────────────
-  const { name, phone, hp } = req.body || {}
+  const { name, phone, callbackSlot, hp } = req.body || {}
   if (hp) return res.status(200).json({ ok: true }) // silent drop
 
   // ── Input validation ──────────────────────────────────────────
@@ -71,6 +74,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'invalid name' })
   if (typeof phone !== 'string' || !/^05\d{8}$/.test(phone))
     return res.status(400).json({ error: 'invalid phone' })
+  const slot = CALLBACK_SLOTS.find(s => s.value === callbackSlot)
+  if (!slot) return res.status(400).json({ error: 'invalid callback time' })
+  if (!slot.stage) console.warn(`[BoostApp] No stage configured for slot ${slot.value}, using default`)
 
   // ── Rate limit ────────────────────────────────────────────────
   const ip =
@@ -84,7 +90,7 @@ export default async function handler(req, res) {
   // ── Forward to CRM ────────────────────────────────────────────
   const payload = JSON.stringify({
     clientData: { fullName: trimmedName, phone: phone },
-    pipeline: { id: 5008, stage: 42454, leadSource: 16928 },
+    pipeline: { id: 5008, stage: slot.stage ?? DEFAULT_STAGE, leadSource: 16928 },
     subscription: {},
   })
 
@@ -109,7 +115,7 @@ export default async function handler(req, res) {
       if (r2.statusCode >= 200 && r2.statusCode < 300) {
         console.log('[Zapier] Calling sendToZapier with:', trimmedName, phone)
         try {
-          await sendToZapier(trimmedName, phone)
+          await sendToZapier(trimmedName, phone, slot)
           console.log('[Zapier] Successfully sent to Zapier')
         } catch (err) {
           console.error('[Zapier] Failed:', err.message)
