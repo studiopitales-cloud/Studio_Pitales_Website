@@ -4,43 +4,47 @@ import { PHONE_RE } from '../utils/validation'
 import { submitLead } from '../utils/submitLead'
 import { trackLead } from '../utils/metaPixel'
 import { trackGenerateLead } from '../utils/googleAnalytics'
+import { CALLBACK_SLOTS } from '../utils/callbackSlots'
 
 const SPRING = { type: 'spring', damping: 30, stiffness: 280 }
 const EASE   = { duration: 0.38, ease: [0.16, 1, 0.3, 1] }
 
 function InputField({ type = 'text', placeholder, value, onChange, onBlur, required, error }) {
   const [focused, setFocused] = useState(false)
+  const controlProps = {
+    value,
+    onChange,
+    required,
+    dir: 'rtl',
+    'aria-label': placeholder,
+    style: {
+      height: 56,
+      padding: '0 20px',
+      fontSize: 16,
+      fontFamily: 'inherit',
+      borderRadius: 16,
+      border: `1.5px solid ${error ? '#e05252' : focused ? '#92a6b4' : 'rgba(26,26,26,0.11)'}`,
+      boxShadow: error
+        ? '0 0 0 3.5px rgba(224,82,82,0.13)'
+        : focused
+          ? '0 0 0 3.5px rgba(146,166,180,0.18)'
+          : '0 2px 10px rgba(0,0,0,0.04)',
+      background: 'rgba(255,255,255,0.68)',
+      color: '#1a1a1a',
+      width: '100%',
+      outline: 'none',
+      transition: 'border-color 0.2s, box-shadow 0.2s',
+    },
+    onFocus: () => setFocused(true),
+    onBlur: () => { setFocused(false); onBlur?.() },
+  }
   return (
     <div>
       <input
         type={type}
-        aria-label={placeholder}
         placeholder={placeholder}
-        value={value}
-        onChange={onChange}
-        required={required}
-        dir="rtl"
         inputMode={type === 'tel' ? 'numeric' : undefined}
-        style={{
-          height: 56,
-          padding: '0 20px',
-          fontSize: 16,
-          fontFamily: 'inherit',
-          borderRadius: 16,
-          border: `1.5px solid ${error ? '#e05252' : focused ? '#92a6b4' : 'rgba(26,26,26,0.11)'}`,
-          boxShadow: error
-            ? '0 0 0 3.5px rgba(224,82,82,0.13)'
-            : focused
-              ? '0 0 0 3.5px rgba(146,166,180,0.18)'
-              : '0 2px 10px rgba(0,0,0,0.04)',
-          background: 'rgba(255,255,255,0.68)',
-          color: '#1a1a1a',
-          width: '100%',
-          outline: 'none',
-          transition: 'border-color 0.2s, box-shadow 0.2s',
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => { setFocused(false); onBlur?.() }}
+        {...controlProps}
       />
       <AnimatePresence>
         {error && (
@@ -57,6 +61,66 @@ function InputField({ type = 'text', placeholder, value, onChange, onBlur, requi
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+function SlotRadioGroup({ question, value, onChange, error, options }) {
+  return (
+    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <legend
+        dir="rtl"
+        style={{ fontSize: 15, fontWeight: 500, color: '#1a1a1a', padding: 0, marginBottom: 10, paddingRight: 4 }}
+      >
+        {question}
+      </legend>
+      <div className="flex gap-2">
+        {options.map(o => {
+          const checked = value === o.value
+          return (
+            <label
+              key={o.value}
+              dir="rtl"
+              className="flex flex-1 items-center justify-center gap-2 cursor-pointer"
+              style={{
+                height: 52,
+                padding: '0 12px',
+                borderRadius: 16,
+                border: `1.5px solid ${error ? '#e05252' : checked ? '#92a6b4' : 'rgba(26,26,26,0.11)'}`,
+                background: checked ? 'rgba(146,166,180,0.16)' : 'rgba(255,255,255,0.68)',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
+                fontSize: 16,
+                color: '#1a1a1a',
+                transition: 'border-color 0.2s, background-color 0.2s',
+              }}
+            >
+              <input
+                type="radio"
+                name="callbackSlot"
+                value={o.value}
+                checked={checked}
+                onChange={e => onChange(e.target.value)}
+                style={{ accentColor: '#92a6b4', width: 18, height: 18, margin: 0, flexShrink: 0 }}
+              />
+              <span>{o.label}</span>
+            </label>
+          )
+        })}
+      </div>
+      <AnimatePresence>
+        {error && (
+          <motion.p
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+            style={{ fontSize: 12.5, color: '#e05252', marginTop: 5, paddingRight: 4 }}
+            dir="rtl"
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </fieldset>
   )
 }
 
@@ -80,6 +144,14 @@ function FormContent({ onClose }) {
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
   const [nameError, setNameError]   = useState('')
+  const [callbackSlot, setCallbackSlot]   = useState('')
+  const [slotError, setSlotError]         = useState('')
+
+  const validateSlot = (val) => {
+    if (!val) { setSlotError('שדה חובה'); return false }
+    setSlotError('')
+    return true
+  }
 
   const validatePhone = (val) => {
     if (!val) { setPhoneError(''); return false }
@@ -103,14 +175,15 @@ function FormContent({ onClose }) {
     e.preventDefault()
     const nameOk  = validateName(name)
     const phoneOk = validatePhone(phone)
-    if (!nameOk || !phoneOk) return
+    const slotOk  = validateSlot(callbackSlot)
+    if (!nameOk || !phoneOk || !slotOk) return
     setStep('loading')
     try {
       // Fire GA4 event
       if (typeof window !== 'undefined' && window.gtag) {
         window.gtag('event', 'generate_lead')
       }
-      await submitLead(name, phone)
+      await submitLead(name, phone, callbackSlot)
       trackLead()
     } catch (err) {
       console.error('[BoostApp] fetch error:', err)
@@ -163,6 +236,13 @@ function FormContent({ onClose }) {
             onBlur={() => validatePhone(phone)}
             required
             error={phoneError}
+          />
+          <SlotRadioGroup
+            question="מתי הכי נוח לך שנחזור אלייך?"
+            value={callbackSlot}
+            onChange={v => { setCallbackSlot(v); if (slotError) validateSlot(v) }}
+            error={slotError}
+            options={CALLBACK_SLOTS}
           />
 
           {/* Submit */}
