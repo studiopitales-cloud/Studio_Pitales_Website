@@ -1,9 +1,7 @@
 // Preferred callback windows shown in the lead form.
-// `stage` is the BoostApp pipeline stage id a lead lands in for that window.
-export const DEFAULT_STAGE = 42454
-
+// The chosen window is sent to Zapier only; every lead lands in the same CRM pipeline stage.
 export const CALLBACK_SLOTS = [
-  { value: 'morning', label: 'בוקר', stage: 42451 },
-  { value: 'noon', label: 'צהריים', stage: 42454 },
-  { value: 'afternoon', label: 'אחה"צ', stage: 42706 },
+  { value: 'morning', label: 'בוקר' },
+  { value: 'noon', label: 'צהריים' },
+  { value: 'afternoon', label: 'אחה"צ' },
 ]

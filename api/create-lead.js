@@ -1,5 +1,9 @@
 import https from 'https'
-import { CALLBACK_SLOTS, DEFAULT_STAGE } from '../src/utils/callbackSlots.js'
+import { CALLBACK_SLOTS } from '../src/utils/callbackSlots.js'
+
+// BoostApp pipeline "לידים 3831", stage "חדש"
+const PIPELINE_ID = 3831
+const NEW_LEAD_STAGE = 32377
 
 const ZAPIER_WEBHOOK = process.env.ZAPIER_WEBHOOK_URL
 
@@ -76,7 +80,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'invalid phone' })
   const slot = CALLBACK_SLOTS.find(s => s.value === callbackSlot)
   if (!slot) return res.status(400).json({ error: 'invalid callback time' })
-  if (!slot.stage) console.warn(`[BoostApp] No stage configured for slot ${slot.value}, using default`)
 
   // ── Rate limit ────────────────────────────────────────────────
   const ip =
@@ -90,7 +93,7 @@ export default async function handler(req, res) {
   // ── Forward to CRM ────────────────────────────────────────────
   const payload = JSON.stringify({
     clientData: { fullName: trimmedName, phone: phone },
-    pipeline: { id: 5008, stage: slot.stage ?? DEFAULT_STAGE, leadSource: 16928 },
+    pipeline: { id: PIPELINE_ID, stage: NEW_LEAD_STAGE, leadSource: 16928 },
     subscription: {},
   })
 
